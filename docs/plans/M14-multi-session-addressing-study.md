@@ -20,8 +20,9 @@ The requirements come from a downstream IT-operations tool (not named here). Sta
 1. Several people's agent sessions, on separate machines and separate networks, may respond to the same
    urgent incident without knowing about each other. Sessions act first and coordinate after ("leap first,
    ask later"); blocking an urgent response on a coordination round trip is not acceptable.
-2. Two sessions on one machine may be working two different tasks that touch the same target (for example,
-   the same server or account).
+2. Two sessions may be working two different tasks (for example, two separate tickets) that touch the same
+   target (for example, the same managed server or account). The sessions may run on different people's
+   machines or on one machine. Matching by task does not catch this; overlap has to be detected by target.
 3. Overlap is infrequent but costly (duplicated or conflicting changes on the same target).
 4. The downstream may instead choose a central cloud service for this. Entangle must not grow features that
    only make sense if it wins that comparison.
@@ -120,7 +121,8 @@ All references are to commit `a33763e`. Only verified facts; guesses are marked 
 | Non-blocking | "leap first, ask later" | Coordination is advisory and asynchronous; no option waits for peers before acting |
 | Detect overlap fast | overlap is costly | Announcements must reach peers in seconds, also across networks (repeater) |
 | Cheap when idle | overlap is rare | Nothing chatty by default; presence only while working a target |
-| Session granularity | two sessions on one machine | A machine-level address is not enough to tell sessions apart |
+| Keyed by target | two tasks, one target | Announcements carry an opaque target key next to any task key; overlap is a match on the target key |
+| Session granularity | sessions can share a machine | A machine-level address is not enough to tell sessions apart |
 | Ephemeral | announcements go stale | Needs expiry; must not pile up in a persisted inbox |
 | Data, not instructions | multi-party, prompt injection | Everything received stays untrusted and is shown to the human or the agent as information |
 
@@ -213,7 +215,8 @@ A claim is a beacon with intent: "I am about to change T". Built on D.
   which matches "ask later".
 - Same machine: two sessions in one daemon can get a real lease, because the daemon is a single process: a
   local compare-and-set table (`try_claim_local {topic, ttl_secs}` returns `granted` or `held_by`). This
-  needs no wire change at all and covers requirement 2 fully.
+  needs no wire change at all and covers requirement 2 when both sessions run on that machine. Sessions on
+  different machines that touch the same target need D or E.
 - Abuse: a compromised or careless member can squat claims. Advisory semantics, TTL caps, rate limits and
   the existing human-only `group remove` bound the damage.
 - Cost: S on top of D for cross-machine claims; S on top of M05 for local-only leases.
@@ -255,15 +258,15 @@ who already share an Entangle group, options C1, D and E fit.
 
 ### Comparison
 
-| Option | Wire change | Inbox model change | New MCP tools | Solves req. 1 (cross-machine) | Solves req. 2 (same machine) | Size |
+| Option | Wire change | Inbox model change | New MCP tools | Solves req. 1 (cross-machine) | Solves req. 2 (two tasks, one target) | Size |
 |---|---|---|---|---|---|---|
-| A convention | No | No | No | Partly (noisy, no expiry) | Partly (needs local echo) | none |
-| B session address | Yes (field + new frame, gated) | `to_session` | send target, session list | Not alone | Helps routing | M |
+| A convention | No | No | No | Partly (noisy, no expiry) | Partly (noisy, no expiry; same-machine sessions also need a local echo) | none |
+| B session address | Yes (field + new frame, gated) | `to_session` | send target, session list | Not alone | Not alone (routing only) | M |
 | C1 topic, receiver filter | Optional field only | `topic`, drop unsubscribed | subscribe, topic target | Yes, at fan-out cost | Yes | S to M |
 | C2 topic gossip | New frame (gated) | as C1 | as C1 | Yes, cheaper sends | Yes | M |
 | D presence beacons | New frame (gated) | None (in-memory table) | announce, withdraw, list | Yes | Yes | M |
-| E claims on D | as D | None | claim tools | Yes (advisory) | Yes (real local lease) | S on D |
-| E-local only | No | None | `try_claim_local` | No | Yes (real lease) | S on M05 |
+| E claims on D | as D | None | claim tools | Yes (advisory) | Yes (advisory; a real lease when both sessions share a machine) | S on D |
+| E-local only | No | None | `try_claim_local` | No | Only when both sessions share a machine (real lease) | S on M05 |
 | F central service | n/a | n/a | n/a (consumer side) | Yes, while reachable | Yes | outside Entangle |
 
 ## Implementation steps
@@ -274,8 +277,8 @@ If and only if a consumer commits (see Acceptance), the follow-up implementation
 order, each step independently shippable:
 
 1. Capability list in `Manifest` (see Recommendation), no behavior change.
-2. Local-only leases in the daemon (E-local), because they need no wire change and fully cover the
-   same-machine case.
+2. Local-only leases in the daemon (E-local), because they need no wire change. They cover requirement 2
+   only when both sessions share a machine; sessions on different machines wait for step 3.
 3. Presence beacons (D) behind the capability, with rate limits and the in-memory table.
 4. Advisory cross-machine claims (E) on top of D.
 5. Session addresses (B) or topic filters (C1) only if the consumer's measured traffic shows a need.

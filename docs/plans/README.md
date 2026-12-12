@@ -126,24 +126,24 @@ order rather than in parallel. `M05` and `M03` both touch `crates/entangle/src/m
 ## Owner decisions
 
 Each spec ends with `DECISION NEEDED` items and a recommended default. Items not listed here can proceed on
-their default. These change scope or are hard to reverse, so answer them before the milestone starts:
+their default. The items below change scope or are hard to reverse. The owner answered all of them on
+2026-12-11: D1 differs from the spec's recommendation, D2 to D11 take the recommended answer.
 
-| ID | Decision | Default recommended in the spec | Blocks |
+| ID | Decision | Answer | Blocks |
 |---|---|---|---|
-| D1 | May agents merge their own pull requests when CI is green? | No; the owner merges, except documentation-only pull requests like M01 | All |
-| D2 | One protocol v6 bump shared by M10 and M11, or an additive negotiated feature list (`Manifest.features`, M14) that stays on protocol 5 | M10/M11: one v6 bump in one release. M14: add an empty `features` field in the next release that touches `entangle-core` either way. If the field lands first, M10/M11 can negotiate instead of bumping; decide before M10 step 2 | M10, M11, M14 |
-| D3 | Lab tooling packaging: cargo feature `lab` or separate `entangle-lab` binary | Cargo feature `lab`, with a CI check that release binaries reject `lab` | M03, M06, M07, M08 |
-| D4 | Windows firewall check in `doctor`: add the `windows` crate (COM API) or shell out to PowerShell | The `windows` crate behind `cfg(windows)` | M04 |
-| D5 | Change `install.ps1` to accept a local directory as its source (public behavior); `file:///` works only in Windows PowerShell 5.1, not in PowerShell 7 | Ship the change, documented as for testing, checksum verification kept | M07 |
-| D6 | Are `entangle service install` and `uninstall` human-only (TTY gate) like group commands? | Not TTY-gated (per-user autostart only); `AGENT_SETUP.md` lists them as needing the person's approval; never run against a real data root in tests | M05, M08 |
-| D7 | Release numbering for the daemon release | `0.8.0` with protocol 5 unchanged | M05 |
-| D8 | Repeater wire change sign-off and the default per-stream window | Sign-off required; 512 KiB window; 8 groups per session | M12 |
-| D9 | Default receive policy and whether agents may approve pending syncs | Groups without a policy keep today's behavior; `agent_may_approve: true` in the recommended policy | M11 |
-| D10 | Should coordination features (presence, session addresses, leases) live in Entangle at all? | Keep Entangle a transport plus minimal hooks; revisit only with a committed consumer | M14 |
-| D11 | Build a LocalSend bridge into Entangle? | No; document side-by-side use first | M13 |
+| D1 | May agents merge their own pull requests when CI is green? | Decided 2026-12-11: yes. Agents merge their own pull requests once every CI check on the latest commit passed, except pull requests that `AGENTS.md` "Ask the owner first" reserves for the owner (wire changes, version bumps, files served to users from `main`, `.github/`). The spec had recommended that the owner merge | All |
+| D2 | One protocol v6 bump shared by M10 and M11, or an additive negotiated feature list (`Manifest.features`, M14) that stays on protocol 5 | Decided 2026-12-11, as recommended: M10/M11 share one v6 bump in one release. M14: add an empty `features` field in the next release that touches `entangle-core` either way. If the field has shipped before M10 step 2, M10/M11 may negotiate through it instead of bumping | M10, M11, M14 |
+| D3 | Lab tooling packaging: cargo feature `lab` or separate `entangle-lab` binary | Decided 2026-12-11, as recommended: cargo feature `lab`, with a CI check that release binaries reject `lab` | M03, M06, M07, M08 |
+| D4 | Windows firewall check in `doctor`: add the `windows` crate (COM API) or shell out to PowerShell | Decided 2026-12-11, as recommended: the `windows` crate behind `cfg(windows)` | M04 |
+| D5 | Change `install.ps1` to accept a local directory as its source (public behavior); `file:///` works only in Windows PowerShell 5.1, not in PowerShell 7 | Decided 2026-12-11, as recommended: ship the change, documented as for testing, checksum verification kept. `install.ps1` is served from `main`, so the owner merges this pull request (D1) | M07 |
+| D6 | Are `entangle service install` and `uninstall` human-only (TTY gate) like group commands? | Decided 2026-12-11, as recommended: not TTY-gated (per-user autostart only); `AGENT_SETUP.md` lists them as needing the person's approval; never run against a real data root in tests | M05, M08 |
+| D7 | Release numbering for the daemon release | Decided 2026-12-11, as recommended: `0.8.0` with protocol 5 unchanged | M05 |
+| D8 | Repeater wire change sign-off and the default per-stream window | Decided 2026-12-11, as recommended: the owner signs off the wire change in the M12 pull request; 512 KiB window; 8 groups per session | M12 |
+| D9 | Default receive policy and whether agents may approve pending syncs | Decided 2026-12-11, as recommended: groups without a policy keep today's behavior; `agent_may_approve: true` in the recommended policy | M11 |
+| D10 | Should coordination features (presence, session addresses, leases) live in Entangle at all? | Decided 2026-12-11, as recommended: keep Entangle a transport plus minimal hooks; revisit only with a committed consumer | M14 |
+| D11 | Build a LocalSend bridge into Entangle? | Decided 2026-12-11, as recommended: no; document side-by-side use first | M13 |
 
-Record answers by editing this table's "Default" cell to `Decided: ...` with the date, in the pull request
-that starts the affected milestone.
+A changed answer is recorded in this table with its date, in the pull request that first depends on it.
 
 ## Downstream use cases
 
@@ -154,7 +154,9 @@ it has told us, stated generically:
 - Overlap is infrequent, but it happens, and it is costly when it does.
 - Urgent incidents are the common case: more than one person responds at once ("leap first, ask questions
   later"), so any coordination must never block an urgent action on a round trip.
-- Two sessions on the same machine can be working two different tasks that touch the same target.
+- Two sessions can be working two different tasks (for example, two tickets) that touch the same target,
+  such as one managed server. The sessions may run on different people's machines or on one machine, so
+  overlap has to be matched by target, not by task.
 - People work from different networks.
 
 How this plan accommodates it without building for it:
@@ -168,7 +170,7 @@ How this plan accommodates it without building for it:
 
 | Step | Needed by | Notes |
 |---|---|---|
-| Review `AGENTS.md`, answer D1 to D3 | M01 | Before any agent work |
+| Review `AGENTS.md` | M01 | Before any agent work; D1 to D11 were answered 2026-12-11 |
 | Install Docker (Docker Engine inside WSL 2, or Docker Desktop) on the dev workstation | M06 local runs | CI needs nothing |
 | Enable Windows Sandbox and reboot | M07 local runs | Windows Pro, Enterprise or Education; virtualization on |
 | Per lab host: install the lab daemon, add the scoped firewall rule, run `group create` / `group join` for the lab group | M08 | Exact checklist in M08 |

@@ -7,7 +7,7 @@
 | Unblocks | Every other milestone |
 | Size | S |
 | Wire protocol change | No |
-| Human touch points | Owner reviews `AGENTS.md` and answers the decisions in `README.md` |
+| Human touch points | Owner reviews `AGENTS.md` and merges the M01 pull request (it changes `README.md`, which `AGENTS.md` reserves for the owner) |
 
 ## Goal
 
@@ -116,7 +116,7 @@ None (documentation and tracker changes). CI must stay green.
 
 ## Risks and open questions
 
-- DECISION NEEDED: may agents merge their own pull requests when CI is green, or does the owner merge every
-  pull request? Recommended default: the owner merges; agents may merge M01-style documentation-only pull
-  requests.
+- Decided 2026-12-11 (D1): agents merge their own pull requests when CI is green, within the limits in
+  `AGENTS.md` "Ask the owner first". M01 changes `README.md`, a file users fetch from `main`, so the owner
+  merges this milestone's pull request.
 - Creating issues and labels is visible on a public repository. That is intended.
